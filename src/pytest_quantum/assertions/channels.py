@@ -29,7 +29,7 @@ def assert_hermitian(matrix: Any, *, atol: float = 1e-8) -> None:
         )
     diff = A - A.conj().T
     max_dev = float(np.max(np.abs(diff)))
-    if not np.allclose(A, A.conj().T, atol=atol):
+    if not np.isfinite(max_dev) or max_dev > atol:
         raise AssertionError(
             f"Matrix is not Hermitian (A ≠ A†).\n"
             f"  Shape     : {A.shape}\n"
@@ -87,7 +87,7 @@ def assert_commutes_with(op_a: Any, op_b: Any, *, atol: float = 1e-8) -> None:
         )
     commutator = A @ B - B @ A
     max_comm = float(np.max(np.abs(commutator)))
-    if not np.allclose(A @ B, B @ A, atol=atol):
+    if not np.isfinite(max_comm) or max_comm > atol:
         raise AssertionError(
             f"Matrices do not commute: [A, B] ≠ 0.\n"
             f"  Max |AB - BA|: {max_comm:.2e}   (tolerance: {atol:.2e})"
@@ -136,7 +136,7 @@ def assert_channel_is_cptp(kraus_ops: list[Any], *, atol: float = 1e-8) -> None:
     )
     identity = np.eye(d, dtype=np.complex128)
     deviation_fro = float(np.linalg.norm(completeness - identity, ord="fro"))
-    if not np.allclose(completeness, identity, atol=atol):
+    if not np.allclose(completeness, identity, atol=atol, rtol=0.0):
         raise AssertionError(
             f"Kraus operators do not satisfy the CPTP completeness relation (ΣK†K ≠ I).\n"
             f"  Number of Kraus operators: {len(ops)}\n"

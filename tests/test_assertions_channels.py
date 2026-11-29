@@ -58,6 +58,12 @@ def test_hermitian_atol_param():
     assert_hermitian(A, atol=1e-7)
 
 
+def test_hermitian_rejects_relative_tolerance_violation():
+    A = np.array([[2, 1], [1.000001, 2]], dtype=complex)
+    with pytest.raises(AssertionError, match="Hermitian"):
+        assert_hermitian(A, atol=1e-8)
+
+
 def test_hermitian_not_square_raises():
     with pytest.raises(ValueError, match="square"):
         assert_hermitian(np.array([[1, 2, 3]], dtype=complex))
@@ -99,6 +105,12 @@ def test_psd_non_hermitian_raises():
         assert_positive_semidefinite(A)
 
 
+def test_psd_rejects_relative_tolerance_hermiticity_violation():
+    A = np.array([[2, 1], [1.000001, 2]], dtype=complex)
+    with pytest.raises(AssertionError, match="Hermitian"):
+        assert_positive_semidefinite(A, atol=1e-8)
+
+
 def test_psd_atol_param():
     # Slightly negative eigenvalue within tolerance should pass
     A = np.array([[1, 0], [0, -1e-9]], dtype=complex)
@@ -132,6 +144,24 @@ def test_not_commutes_pauli_x_z_fails():
 def test_not_commutes_pauli_x_y_fails():
     with pytest.raises(AssertionError, match="commute"):
         assert_commutes_with(X, Y)
+
+
+def test_commutes_rejects_relative_tolerance_violation():
+    def matrix(parameter):
+        base = np.array(
+            [
+                [parameter - 1, parameter - 1, parameter],
+                [parameter - 1, 0, 1],
+                [parameter, 1, -1],
+            ],
+            dtype=float,
+        )
+        return np.eye(3) + 0.05 * base
+
+    A = matrix(3.0)
+    B = matrix(3.0002)
+    with pytest.raises(AssertionError, match="commute"):
+        assert_commutes_with(A, B, atol=1e-8)
 
 
 def test_commutes_with_shape_mismatch_raises():
@@ -170,6 +200,12 @@ def test_cptp_invalid_kraus_fails():
     kraus = [np.sqrt(0.5) * I2, np.sqrt(0.8) * X]
     with pytest.raises(AssertionError, match="completeness"):
         assert_channel_is_cptp(kraus)
+
+
+def test_cptp_rejects_relative_tolerance_violation():
+    kraus = [np.sqrt(1.000001) * I2]
+    with pytest.raises(AssertionError, match="completeness"):
+        assert_channel_is_cptp(kraus, atol=1e-8)
 
 
 def test_cptp_empty_list_raises():
